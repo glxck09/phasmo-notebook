@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Записная книжка - Phasmophobia</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #2c2418;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 2rem;
+        }
+
+        .notebook {
+            width: 1400px;
+            max-width: 95vw;
+            height: 850px;
+            max-height: 90vh;
+            background: #e8d9bc;
+            box-shadow: 15px 15px 30px rgba(0, 0, 0, 0.5);
+            border-radius: 8px 15px 15px 8px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .cover {
+            background: #dac292;
+            padding: 12px 20px;
+            border-bottom: 2px solid #b5926a;
+        }
+
+        .three-pages {
+            flex: 1;
+            display: flex;
+            background: #e5d5b0;
+            overflow: hidden;
+        }
+
+        .page {
+            flex: 1;
+            background: #f5ecdb;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .page:not(:last-child) {
+            border-right: 2px solid #d0ba8a;
+        }
+
+        .ghost-header {
+            font-family: 'Courier New', 'Segoe UI', monospace;
+            font-size: 20px;
+            font-weight: bold;
+            color: #3a2a1a;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #d0ba8a;
+            letter-spacing: 1px;
+        }
+
+        .ghost-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px 20px;
+            list-style: none;
+            font-family: 'Courier New', 'Segoe UI', monospace;
+            font-size: 15px;
+            color: #2c2418;
+            margin-bottom: 25px;
+        }
+
+        .ghost-grid li {
+            padding: 8px 0;
+            border-bottom: 1px dotted #d0ba8a;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+        }
+
+        .ghost-grid li:hover {
+            background: #e8dcbf;
+            padding-left: 8px;
+            transform: translateX(2px);
+        }
+
+        .ghost-grid li.state-outline {
+            border: 2px solid #4a7c59;
+            background: #e0f0e4;
+            padding: 6px 0 6px 8px;
+            margin: -1px 0;
+            transform: translateX(2px);
+        }
+
+        .ghost-grid li.state-crossed {
+            text-decoration: line-through;
+            opacity: 0.6;
+            background: #ddd0b0;
+        }
+
+        .ghost-grid li.state-dimmed {
+            opacity: 0.4;
+            background: #e5d5b0;
+            text-decoration: none;
+        }
+
+        .divider {
+            height: 2px;
+            background: #d0ba8a;
+            margin: 20px 0 20px 0;
+            width: 100%;
+        }
+
+        .evidence-header {
+            font-family: 'Courier New', 'Segoe UI', monospace;
+            font-size: 20px;
+            font-weight: bold;
+            color: #3a2a1a;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #d0ba8a;
+            letter-spacing: 1px;
+        }
+
+        .evidence-list {
+            list-style: none;
+            font-family: 'Courier New', 'Segoe UI', monospace;
+            font-size: 15px;
+            color: #2c2418;
+        }
+
+        .evidence-list li {
+            padding: 10px 0;
+            border-bottom: 1px dotted #d0ba8a;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+            padding-left: 32px;
+        }
+
+        .evidence-list li:hover {
+            background: #e8dcbf;
+            padding-left: 36px;
+        }
+
+        .evidence-list li::before {
+            content: "□";
+            position: absolute;
+            left: 10px;
+            color: #8b7355;
+            font-size: 17px;
+            transition: all 0.2s;
+        }
+
+        .evidence-list li.state-checked::before {
+            content: "✓";
+            color: #2d6a4f;
+            font-weight: bold;
+        }
+
+        .evidence-list li.state-crossed {
+            text-decoration: line-through;
+            opacity: 0.6;
+            background: #ddd0b0;
+        }
+
+        .evidence-list li.state-crossed::before {
+            content: "□";
+            color: #8b7355;
+        }
+
+        .features-header {
+            font-family: 'Courier New', 'Segoe UI', monospace;
+            font-size: 20px;
+            font-weight: bold;
+            color: #3a2a1a;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #d0ba8a;
+            letter-spacing: 1px;
+        }
+
+        .features-content {
+            font-family: 'Courier New', 'Segoe UI', monospace;
+            font-size: 14px;
+            line-height: 1.7;
+            color: #2c2418;
+            white-space: pre-wrap;
+        }
+
+        .features-content p {
+            margin-bottom: 14px;
+        }
+
+        .ghost-evidences {
+            list-style: none;
+            font-family: 'Courier New', 'Segoe UI', monospace;
+            font-size: 15px;
+            color: #2c2418;
+            margin-top: 10px;
+        }
+
+        .ghost-evidences li {
+            padding: 8px 0;
+            border-bottom: 1px dotted #d0ba8a;
+            position: relative;
+            padding-left: 28px;
+        }
+
+        .ghost-evidences li::before {
+            content: "•";
+            position: absolute;
+            left: 10px;
+            color: #8b7355;
+            font-size: 16px;
+        }
+
+        .right-top {
+            flex: 1;
+            overflow-y: auto;
+            margin-bottom: 20px;
+        }
+
+        .right-bottom {
+            flex-shrink: 0;
+            margin-top: auto;
+        }
+
+        @media (max-width: 700px) {
+            .three-pages {
+                flex-direction: column;
+            }
+            .page:not(:last-child) {
+                border-right: none;
+                border-bottom: 2px solid #d0ba8a;
+            }
+            body {
+                padding: 1rem;
+            }
+            .ghost-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 8px 15px;
+            }
+        }
+
+        @media (max-width: 500px) {
+            .ghost-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="notebook">
+    <div class="cover"></div>
+
+    <div class="three-pages">
+        <div class="page" id="page1">
+            <div class="ghost-header">Типы призраков</div>
+            <ul class="ghost-grid" id="ghostList">
+                <li data-state="0" data-ghost="Банши">Банши</li>
+                <li data-state="0" data-ghost="Дайан">Дайан</li>
+                <li data-state="0" data-ghost="Демон">Демон</li>
+                <li data-state="0" data-ghost="Деоген">Деоген</li>
+                <li data-state="0" data-ghost="Галлу">Галлу</li>
+                <li data-state="0" data-ghost="Горё">Горё</li>
+                <li data-state="0" data-ghost="Ханту">Ханту</li>
+                <li data-state="0" data-ghost="Джинн">Джинн</li>
+                <li data-state="0" data-ghost="Мара">Мара</li>
+                <li data-state="0" data-ghost="Морой">Морой</li>
+                <li data-state="0" data-ghost="Мюлинг">Мюлинг</li>
+                <li data-state="0" data-ghost="Обакэ">Обакэ</li>
+                <li data-state="0" data-ghost="Обамбо">Обамбо</li>
+                <li data-state="0" data-ghost="Они">Они</li>
+                <li data-state="0" data-ghost="Онрё">Онрё</li>
+                <li data-state="0" data-ghost="Фантом">Фантом</li>
+                <li data-state="0" data-ghost="Полтергейст">Полтергейст</li>
+                <li data-state="0" data-ghost="Райдзю">Райдзю</li>
+                <li data-state="0" data-ghost="Ревенант">Ревенант</li>
+                <li data-state="0" data-ghost="Тень">Тень</li>
+                <li data-state="0" data-ghost="Дух">Дух</li>
+                <li data-state="0" data-ghost="Тайэ">Тайэ</li>
+                <li data-state="0" data-ghost="Мимик">Мимик</li>
+                <li data-state="0" data-ghost="Близнецы">Близнецы</li>
+                <li data-state="0" data-ghost="Мираж">Мираж</li>
+                <li data-state="0" data-ghost="Ёкай">Ёкай</li>
+                <li data-state="0" data-ghost="Юрей">Юрей</li>
+            </ul>
+
+            <div class="divider"></div>
+
+            <div class="evidence-header">Доказательства</div>
+            <ul class="evidence-list" id="evidenceList">
+                <li data-state="0" data-evidence="ЭМП">ЭМП (ур.5)</li>
+                <li data-state="0" data-evidence="ЛАЗ">Лазерный проектор</li>
+                <li data-state="0" data-evidence="УФ">Ультрафиолет</li>
+                <li data-state="0" data-evidence="ПРИЗ">Призрачный огонёк</li>
+                <li data-state="0" data-evidence="ЗАП">Записи в блокноте</li>
+                <li data-state="0" data-evidence="РАД">Радиоприёмник</li>
+                <li data-state="0" data-evidence="МИН">Минусовая температура</li>
+            </ul>
+        </div>
+
+        <div class="page" id="page2"></div>
+
+        <div class="page" id="page3">
+            <div class="right-top">
+                <div class="features-header">ОСОБЕННОСТИ</div>
+                <div id="featuresContent" class="features-content"></div>
+            </div>
+            <div class="right-bottom">
+                <div class="divider"></div>
+                <div class="evidence-header">ДОКАЗАТЕЛЬСТВА</div>
+                <ul id="selectedGhostEvidences" class="ghost-evidences"></ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const ghostEvidenceMap = {
+        'Банши': ['УФ', 'ПРИЗ', 'ЛАЗ'],
+        'Деоген': ['РАД', 'ЗАП', 'ЛАЗ'],
+        'Ханту': ['УФ', 'ПРИЗ', 'МИН'],
+        'Морой': ['РАД', 'ЗАП', 'МИН'],
+        'Обамбо': ['ЗАП', 'УФ', 'ЛАЗ'],
+        'Фантом': ['РАД', 'УФ', 'ЛАЗ'],
+        'Ревенант': ['ПРИЗ', 'ЗАП', 'МИН'],
+        'Тайэ': ['ПРИЗ', 'ЗАП', 'ЛАЗ'],
+        'Мираж': ['ЭМП', 'РАД', 'ЛАЗ'],
+        'Дайан': ['ЭМП', 'ПРИЗ', 'РАД'],
+        'Галлу': ['ЭМП', 'УФ', 'РАД'],
+        'Джинн': ['ЭМП', 'УФ', 'МИН'],
+        'Мюлинг': ['ЭМП', 'УФ', 'ЗАП'],
+        'Они': ['ЭМП', 'МИН', 'ЛАЗ'],
+        'Демон': ['УФ', 'ЗАП', 'МИН'],
+        'Горё': ['ЭМП', 'УФ', 'ЛАЗ'],
+        'Мара': ['РАД', 'ПРИЗ', 'ЗАП'],
+        'Обакэ': ['ЭМП', 'УФ', 'ПРИЗ'],
+        'Онрё': ['РАД', 'ПРИЗ', 'МИН'],
+        'Райдзю': ['ЭМП', 'ПРИЗ', 'ЛАЗ'],
+        'Дух': ['ЭМП', 'РАД', 'ПРИЗ'],
+        'Близнецы': ['ЭМП', 'РАД', 'МИН'],
+        'Юрей': ['ПРИЗ', 'МИН', 'ЛАЗ'],
+        'Полтергейст': ['РАД', 'УФ', 'ЗАП'],
+        'Тень': ['ЭМП', 'ЗАП', 'МИН'],
+        'Мимик': ['РАД', 'УФ', 'МИН'],
+        'Ёкай': ['РАД', 'ПРИЗ', 'ЛАЗ']
+    };
+
+    const ghostFeaturesMap = {
+        'Банши': 'Жертва: Выбирает одного игрока. Если жертва разгоняет поющее явление, теряет 15% рассудка вместо 10%. В лазерном проекторе идет именно к жертве.\n\nПередвижение: Вне охоты с шансом 67% идет к жертве (если на одном этаже), но это перемещение не дает ЭМП.\n\nНаправленный микрофон: С шансом 33% издает уникальный крик вместо обычных звуков.',
+        'Дайан': 'Порог охоты: Базовый 50%. Рядом с игроком снижается до 45% (если цель стоит) или вырастает до 60% (если цель движется).\n\nСкорость: В радиусе 10 м — 2.25 м/с, если игрок рядом движется, и 1.2 м/с, если неподвижен. Вне радиуса — стандартные 1.7 м/с. Ускорение от прямой видимости работает только когда рядом с призраком нет игроков.\n\nВнешность: Всегда женская модель.',
+        'Деоген': 'Улики: Обязательный радиоприемник. При вопросе вплотную (до 1 м) с шансом 33% слышно тяжелое дыхание вместо слов.\n\nОхота: Начинает при 40% рассудка. Видит всех игроков сквозь стены, спрятаться невозможно. Всегда идет к ближайшей цели. Модель видна четче и дольше (реже мерцает).\n\nСкорость: Зависит от дистанции. На дальних расстояниях очень быстрый (до 3 м/с), но ближе 2.5 м замедляется до 0.4 м/с, что позволяет буквально кружить его вокруг себя. Благовоние ограничивает скорость до 1.6 м/с.',
+        'Галлу': 'Цикл состояний: По умолчанию нормальное состояние. Переходит в разъяренное, если наступит в соль, сожжет распятие или попадет под благовоние. После одной охоты в ярости становится ослабленным. Вернуть в нормальное можно только повторным использованием соли, распятия или благовония.\n\nРазъяренное: Порог охоты 60%, скорость 1.96 м/с, не наступает в соль, радиус распятия уменьшен на 2 м, благовоние действует 4 секунды.\n\nНормальное: Порог 50%, скорость 1.7 м/с, благовоние 5 секунд.\n\nОслабленное: Порог 40%, скорость 1.36 м/с, радиус распятия увеличен на 1 м, благовоние действует 6 секунд.',
+        'Демон': 'Агрессия: Может начать охоту в любой момент, даже сразу после входа в здание. Стандартный порог — 70% рассудка. Перерыв между охотами сокращен до 20 секунд вместо 25.\n\nРаспятие: Радиус действия увеличен на 50% (4.5/6/7.5 м в зависимости от тира).\n\nБлаговоние: Защищает от охоты всего 60 секунд вместо обычных 90.',
+        'Горё': 'Любимая комната: Никогда не меняет ее самостоятельно, даже на высокой сложности. Сменить комнату может только желание «Я хочу вернуть рассудок» у Обезьяньей лапы.\n\nЛазерный проектор: Взаимодействует с ним только если в комнате нет игроков. Проекция видна только через видеокамеру, невооруженным глазом не наблюдается.\n\nПорог охоты: 50%.',
+        'Ханту': 'Электропитание: Не может включить щиток, имеет удвоенный шанс его выключить.\n\nСкорость во время охоты: Зависит от температуры комнаты — от 1.4 м/с (15°C+) до 2.7 м/с (0°C). Не ускоряется при продолжительной погоне.\n\nПризнаки: В холодной комнате (5°C и ниже) издает пар изо рта, как игроки. Мертвые игроки этот пар не видят.\n\nПорог охоты: 50%.',
+        'Джинн': 'Электропитание: Никогда не выключает щиток сам, но может выбить пробки от перегрузки. Большинство способностей работают только при включенном питании.\n\nСпособность: Может мгновенно снизить рассудок всех игроков в радиусе 3 м на 25%. Признак использования — ЭМП 2 или 5 на самом щитке.\n\nОхота: При включенном щитке и виде игрока дальше 3 м ускоряется до 2.5 м/с. При приближении ближе 3 м скорость падает до стандартной.\n\nПорог охоты: 50%.',
+        'Мара': 'Свет: Никогда не включает свет, только выключает (повышенный шанс). Предпочитает бродить в темные комнаты. Имеет повышенный шанс сломать лампочки во время явления.\n\nСпособность: Если игрок включает свет в 4 метрах от Мары, есть шанс, что она моментально его выключит.\n\nПорог охоты: Зависит от освещения комнаты. При выключенном свете — 60%, при включенном — 40%. Фонарики, зажигалки и светильники не влияют.',
+        'Морой': 'Проклятие: Активируется через ответ в радиоприемник, шепот в микрофон или прослушивание диктофона. Удваивает скорость падения рассудка проклятого игрока, свет перестает защищать от потери рассудка. Снимается только успокоительным.\n\nСкорость во время охоты: Зависит от среднего рассудка группы — от 1.5 м/с (45%) до 2.25 м/с (0%). При прямой видимости сильно разгоняется, на 0% рассудка может достичь 3.71 м/с (самый быстрый в игре).\n\nСлабость: Благовония во время охоты оглушают на 7.5 секунд вместо 5.\n\nУлики: Радиоприемник обязателен даже на сложностях без улик.',
+        'Мюлинг': 'Звуки: Издает звуки через направленный микрофон чаще других.\n\nОхота: Шаги и звуки слышны игрокам только в радиусе 12 м от призрака (у других — 20 м), что чуть больше дистанции сбоя электроники.\n\nПорог охоты: 50%.',
+        'Обакэ': 'Отпечатки: Шанс появления 75% (у других 100%). Уникальные формы (16.7%): рука с 6 пальцами, 2 пальца на выключателях, 5 пальцев на клавиатурах и дверях камер. Может мгновенно сократить время существования отпечатков вдвое.\n\nОхота: Во время охоты иногда меняет модель на одну вспышку. Первая смена происходит на 12-м мерцании (через 7–9 секунд после начала). Мертвые игроки превращения не видят.\n\nПорог охоты: 50%.',
+        'Обамбо': 'Состояния: Начинает в спокойном состоянии. Через минуту после открытия входной двери переключается в агрессивное, затем меняет состояние каждые 2 минуты до конца игры. Переключение возможно даже во время охоты.\n\nСпокойное состояние: Порог охоты 10%, скорость 1.45 м/с.\n\nАгрессивное состояние: Порог охоты 65%, скорость 1.96 м/с. Продолжительность охоты сокращена на 20%, даже если призрак переключится в середине.',
+        'Они': 'Активность: Более активно взаимодействует с окружением, если в его комнате есть игроки.\n\nЯвления: Никогда не проявляется в виде дымки, чаще в физической форме. При касании игрока снижает рассудок на 20% вместо 10%.\n\nОхота: Виден чаще остальных, что облегчает фотографирование. Длительность видимости 0.02–0.50 сек, невидимости 0.01–0.50 сек (у стандартных — 0.08–0.30 и 0.10–0.92 соответственно).\n\nПорог охоты: 50%.',
+        'Онрё': 'Порог охоты: Начинает при 60% рассудка, раньше большинства.\n\nОгонь: Зажженное пламя в радиусе 4 м работает как распятие. При попытке охоты сначала тушит огонь, и только если его нет — тратит заряд распятия. Каждый 3-й потушенный источник пламени провоцирует принудительную охоту независимо от рассудка. Чем больше мертвых игроков, тем чаще задувает огонь.',
+        'Фантом': 'Фотографии: На снимках невидим, даже во время охоты — на фото не будет ни призрака, ни цифровых помех. Фото во время явления заставляет его мгновенно исчезнуть (звуки могут продолжаться).\n\nПотеря рассудка: Взгляд на Фантома в пределах 10 м во время охоты или явлений отнимает 0.5% рассудка в секунду.\n\nОхота: Почти всё время невидим. Фазы невидимости длятся 1–2 секунды (у обычных до 1 сек), его очень сложно заметить и сфотографировать.\n\nПорог охоты: 50%.',
+        'Полтергейст': 'Активность: Кидает предметы чаще и с большей силой (2–6 против 1–3), а также дальше других.\n\nСпособность: Может бросить все предметы рядом за раз, создавая ЭМП 2 (брошенные предметы дают ЭМП 3). Снижает рассудок всех рядом по формуле: кол-во предметов × 2. Без предметов способность не работает.\n\nОхота: Взаимодействует с окружением каждые 0.5 сек со 100% шансом (у остальных 50%).\n\nПорог охоты: 50%.',
+        'Райдзю': 'Электроника: Если рядом есть включенное электронное снаряжение, может начать охоту при 65% рассудка. Во время явлений и охоты воздействует на электронику в радиусе 15 м (у других 10 м).\n\nСкорость: При наличии рядом включенной электроники ускоряется до 2.5 м/с. Радиус ускорения зависит от карты: 6/8/10 м. Ускорение от прямой видимости добавляется только когда нет работающих приборов.\n\nБезопасно: Выключенное снаряжение, брошенные камеры и датчики, предметы в инвентаре (кроме включенного фонарика), свет в здании.',
+        'Ревенант': 'Скорость: При блуждании (не обнаружил игрока) движется со скоростью 1 м/с. Как только обнаружил игрока (визуально, через электронику, голос или рацию), мгновенно ускоряется до 3 м/с и бежит к месту обнаружения. При потере цели скорость постепенно падает до 1 м/с. Не ускоряется от продолжительной погони.\n\nПорог охоты: 50%.',
+        'Тень': 'Активность: В среднем устраивает меньше взаимодействий. Если хотя бы один игрок в той же комнате, не может делать обычные взаимодействия и начинать охоту (но может сделать это в другой комнате).\n\nЯвления: Шанс явления растет на 2% за каждый потерянный процент рассудка — на 50% рассудка успех гарантирован, на 100% явление невозможно. При явлении 67% шанс создать дымку, а если физическое проявление — 67% шанс проявиться тенью.\n\nПорог охоты: 35%.',
+        'Дух': 'Благовоние: После использования благовония (вне охоты или во время) не может начать охоту в течение 180 секунд вместо обычных 90.\n\nОсобые способности: Отсутствуют.\n\nПорог охоты: 50%.',
+        'Тайэ': 'Старение: Каждые 1–2 минуты стареет. Если игрок в той же комнате — возраст +1, если нет — к таймеру прибавляется 30 секунд. С возрастом растет активность призрака. После 10 лет параметры не меняются. Начальный возраст случайный от 2 до 90.\n\nОхота: Не ускоряется от зрительного контакта с игроком во время погони.',
+        'Мимик': 'Копирование: Каждые 30 секунд — 2 минуты копирует случайного призрака (во время охоты не переключается). Полностью копирует порог охоты, скорость, способности, частоту явлений. Может оставлять уникальные отпечатки Обакэ (так как у него есть УФ), но не может копировать способности, требующие отсутствующих улик (например, лазерный проектор Горё).\n\nУлики: Всегда имеет Призрачный огонек в дополнение к своим трем уликам, даже на сложностях без улик.',
+        'Близнецы': 'Механика: Технически это один призрак. «Запасной» близнец не обнаруживается датчиком движения, не дает минусовую температуру, не отвечает в радиоприемник, не устраивает явления и охоты одновременно с основным, не блокируется распятием.\n\nВзаимодействия: При использовании способности совершает одно взаимодействие на радиусе 3 м и одно на радиусе 16 м. Любое взаимодействие имеет 25% шанс дать ЭМП 5.\n\nОхота: 50% шанс начать с текущего местоположения (скорость 1.53 м/с) и 50% — из зоны большого радиуса (скорость 1.87 м/с). Распятие проверяет только текущее местоположение — если охота начинается из дальней зоны, призрак телепортируется туда после проверки.',
+        'Мираж': 'Соль: Никогда не наступает в соль, включая III класс во время охоты.\n\nСпособность: Вне охоты с шансом телепортируется к игроку в радиусе 3 м, генерируя ЭМП 2 (с 25% шансом ЭМП 5) в точке телепортации.\n\nПорог охоты: 50%.',
+        'Ёкай': 'Голосовой чат: Использование голосового чата рядом увеличивает активность. Если кто-то говорит рядом, порог охоты временно повышается до 80% (вместо стандартных 50%).\n\nОхота: Во время охоты слышит игроков и чувствует электронику только в радиусе 2.5 м.\n\nМузыкальная шкатулка: Материализуется в 2.5 м от шкатулки (у других — в 5 м).',
+        'Юрей': 'Благовоние: После использования благовония останавливает охоту, повышает активность, возвращается в свою комнату и заперт там на 90 секунд. Может выйти через явление, но сразу вернется.\n\nДвери: При взаимодействии с дверью не может слегка ее сдвинуть — только полностью закрыть или открыть (не относится к охоте).\n\nСпособность: При наличии открытой двери в комнате снижает рассудок всех игроков в радиусе 7.5 м на 15% и плавно закрывает одну случайную открытую дверь без скрипа, создавая ЭМП 2.\n\nПорог охоты: 50%.'
+    };
+
+    const evidenceFullNames = {
+        'ЭМП': 'ЭМП (ур.5)',
+        'ЛАЗ': 'Лазерный проектор',
+        'УФ': 'Ультрафиолет',
+        'ПРИЗ': 'Призрачный огонёк',
+        'ЗАП': 'Записи в блокноте',
+        'РАД': 'Радиоприёмник',
+        'МИН': 'Минусовая температура'
+    };
+
+    let currentOutlinedGhost = null;
+
+    function updateGhostState(ghostItem, state) {
+        ghostItem.classList.remove('state-outline', 'state-crossed');
+
+        if (state === 1) {
+            ghostItem.classList.add('state-outline');
+        } else if (state === 2) {
+            ghostItem.classList.add('state-crossed');
+        }
+    }
+
+    function updateEvidenceState(evidenceItem, state) {
+        evidenceItem.classList.remove('state-checked', 'state-crossed');
+
+        if (state === 1) {
+            evidenceItem.classList.add('state-checked');
+        } else if (state === 2) {
+            evidenceItem.classList.add('state-crossed');
+        }
+    }
+
+    function updateGhostDimming() {
+        const checkedEvidences = [];
+        const crossedEvidences = [];
+
+        document.querySelectorAll('#evidenceList li').forEach(evidence => {
+            const state = parseInt(evidence.getAttribute('data-state'));
+            const evidenceName = evidence.getAttribute('data-evidence');
+            if (state === 1) {
+                checkedEvidences.push(evidenceName);
+            } else if (state === 2) {
+                crossedEvidences.push(evidenceName);
+            }
+        });
+
+        const ghostItems = document.querySelectorAll('#ghostList li');
+        ghostItems.forEach(ghost => {
+            const ghostName = ghost.getAttribute('data-ghost');
+            const ghostEvidences = ghostEvidenceMap[ghostName];
+
+            let shouldDim = false;
+
+            if (checkedEvidences.length > 0) {
+                for (let evidence of checkedEvidences) {
+                    if (!ghostEvidences.includes(evidence)) {
+                        shouldDim = true;
+                        break;
+                    }
+                }
+            }
+
+            if (!shouldDim && crossedEvidences.length > 0) {
+                for (let evidence of crossedEvidences) {
+                    if (ghostEvidences.includes(evidence)) {
+                        shouldDim = true;
+                        break;
+                    }
+                }
+            }
+
+            if (shouldDim) {
+                ghost.classList.add('state-dimmed');
+            } else {
+                ghost.classList.remove('state-dimmed');
+            }
+        });
+    }
+
+    function updateRightPage(ghostName) {
+        const featuresDiv = document.getElementById('featuresContent');
+        const evidencesUl = document.getElementById('selectedGhostEvidences');
+
+        if (ghostName && ghostFeaturesMap[ghostName]) {
+            featuresDiv.innerHTML = `<p>${ghostFeaturesMap[ghostName].replace(/\n/g, '<br>')}</p>`;
+            const evidences = ghostEvidenceMap[ghostName];
+            if (evidences) {
+                evidencesUl.innerHTML = evidences.map(ev => `<li>${evidenceFullNames[ev] || ev}</li>`).join('');
+            } else {
+                evidencesUl.innerHTML = '';
+            }
+        } else {
+            featuresDiv.innerHTML = '';
+            evidencesUl.innerHTML = '';
+        }
+    }
+
+    const ghostItems = document.querySelectorAll('#ghostList li');
+    ghostItems.forEach(ghost => {
+        ghost.addEventListener('click', (e) => {
+            e.stopPropagation();
+            let currentState = parseInt(ghost.getAttribute('data-state'));
+            const ghostName = ghost.getAttribute('data-ghost');
+
+            if (currentState === 1) {
+                let newState = 2;
+                ghost.setAttribute('data-state', newState);
+                updateGhostState(ghost, newState);
+                if (currentOutlinedGhost === ghost) {
+                    currentOutlinedGhost = null;
+                    updateRightPage(null);
+                }
+            }
+            else if (currentState === 0) {
+                if (currentOutlinedGhost && currentOutlinedGhost !== ghost) {
+                    let prevState = parseInt(currentOutlinedGhost.getAttribute('data-state'));
+                    if (prevState === 1) {
+                        currentOutlinedGhost.setAttribute('data-state', 0);
+                        updateGhostState(currentOutlinedGhost, 0);
+                    }
+                }
+                let newState = 1;
+                ghost.setAttribute('data-state', newState);
+                updateGhostState(ghost, newState);
+                currentOutlinedGhost = ghost;
+                updateRightPage(ghostName);
+            }
+            else if (currentState === 2) {
+                let newState = 0;
+                ghost.setAttribute('data-state', newState);
+                updateGhostState(ghost, newState);
+                if (currentOutlinedGhost === ghost) {
+                    currentOutlinedGhost = null;
+                    updateRightPage(null);
+                }
+            }
+        });
+    });
+
+    const evidenceItems = document.querySelectorAll('#evidenceList li');
+    evidenceItems.forEach(evidence => {
+        evidence.addEventListener('click', (e) => {
+            e.stopPropagation();
+            let currentState = parseInt(evidence.getAttribute('data-state'));
+            let newState = (currentState + 1) % 3;
+            evidence.setAttribute('data-state', newState);
+            updateEvidenceState(evidence, newState);
+            updateGhostDimming();
+        });
+    });
+</script>
+</body>
+</html>
